@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
 const defaults={focal:150,aperture:16,focus:8,rise:0,shift:0,tilt:0,swing:0,rearRise:0,rearShift:0,rearTilt:0,rearSwing:0};let s={...defaults},az=-0.65,el=0.53,drag=null,yaw=0,pitch=0,glassDrag=null;const $=id=>document.getElementById(id),scene=$('scene'),glass=$('glass');
-const specs=[['focal','Focal length',65,300,5,'mm'],['aperture','Aperture',4,64,1,'ƒ/'],['focus','Focus distance',2,25,.5,'m'],['rise','Rise / fall',-35,35,1,'mm'],['shift','Shift',-35,35,1,'mm'],['tilt','Tilt',-12,12,.5,'°'],['swing','Swing',-12,12,.5,'°'],['rearRise','Rise / fall',-35,35,1,'mm'],['rearShift','Shift',-35,35,1,'mm'],['rearTilt','Tilt',-12,12,.5,'°'],['rearSwing','Swing',-12,12,.5,'°']];
+const specs=[['focal','Focal length',65,300,5,'mm'],['aperture','Aperture',4,64,1,'ƒ/'],['focus','Focus distance',2,25,.5,'m'],['rise','Rise / fall',-35,35,1,'mm'],['shift','Shift',-35,35,1,'mm'],['tilt','Tilt',-12,12,.1,'°'],['swing','Swing',-12,12,.1,'°'],['rearRise','Rise / fall',-35,35,1,'mm'],['rearShift','Shift',-35,35,1,'mm'],['rearTilt','Tilt',-12,12,.1,'°'],['rearSwing','Swing',-12,12,.1,'°']];
 function val(id,v){if(id==='aperture')return 'ƒ/'+v;return (v>0&&['rise','shift','tilt','swing','rearRise','rearShift','rearTilt','rearSwing'].includes(id)?'+':'')+v+(id==='focus'?' m':id==='tilt'||id==='swing'||id==='rearTilt'||id==='rearSwing'?'°':' mm');}
 for(const [id,label,min,max,step] of specs){const parent=$(id==='focal'||id==='aperture'||id==='focus'?'lensControls':id.startsWith('rear')?'rearControls':'movementControls'),div=document.createElement('div');div.className='control';div.innerHTML=`<div class="control-top"><label for="${id}">${label}</label><output id="${id}Out"></output></div><input type="range" id="${id}" min="${min}" max="${max}" step="${step}"><div class="range-labels"><span>${val(id,min)}</span><span>${val(id,max)}</span></div>`;parent.append(div);$(id).addEventListener('input',e=>{s[id]=Number(e.target.value);update();});}
 $('reset').onclick=()=>{s={...defaults};az=-.65;el=.53;yaw=0;pitch=0;update()};
@@ -75,6 +75,7 @@ function drawCamera(m){
 function update(){for(const [id] of specs){$(id).value=s[id];$(id+'Out').textContent=val(id,s[id]);}let m=Optics.model(s);$('fovValue').textContent=Optics.fov(m).toFixed(1)+'°';$('focusValue').textContent=s.focus.toFixed(1)+' m';drawScene(m);drawGlass(m);drawCamera(m)}window.addEventListener('resize',update);update();
 let installEvent;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;$('install').hidden=false});$('install').onclick=async()=>{if(installEvent){await installEvent.prompt();installEvent=null;$('install').hidden=true}};window.addEventListener('appinstalled',()=>{$('install').hidden=true});if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(console.error);
 })();
+
 
 
 

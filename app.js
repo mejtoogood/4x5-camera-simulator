@@ -20,6 +20,30 @@ const hw=Optics.filmWidth/2000/m.image,hh=Optics.filmHeight/2000/m.image;const x
 const lim=Optics.limits(m);function focusPlane(z,color,stroke){const extent=5;let pts=[[-extent,-1],[extent,-1],[extent,5],[-extent,5]].map(([x,y])=>[x,y,Math.max(.2,Math.min(27,z+m.slopeX*x+m.slopeY*(y-1.3)))]);polygon(c,pts.map(p),color,stroke)}focusPlane(Math.min(lim.near,25),'#83ad8d20','#91b89c55');focusPlane(Math.min(lim.far,25),'#83ad8d20','#91b89c55');focusPlane(m.focus,'#e7b45e35','#d3a05a');
 [...objects].sort((a,b)=>b.center[2]-a.center[2]).forEach(o=>polygon(c,o.points.map(p),o.color,'#546c5620'));boxCamera();function boxCamera(){const body=[[-.55,.7,-.4],[.55,.7,-.4],[.55,1.8,-.4],[-.55,1.8,-.4]];polygon(c,body.map(p),'#334b3e','#233a30');const lens=[[-.32,1,.3],[.32,1,.3],[.32,1.6,.3],[-.32,1.6,.3]];polygon(c,[body[0],body[1],lens[1],lens[0]].map(p),'#5b705b');polygon(c,[body[1],body[2],lens[2],lens[1]].map(p),'#405d4b');polygon(c,lens.map(p),'#294538','#d4b17c');const q=p([0,1.3,.32]);c.fillStyle='#d3b27c';c.beginPath();c.arc(q[0],q[1],3,0,Math.PI*2);c.fill();}}
 function drawGlass(m){const {c,w,h}=canvasCtx(glass);c.clearRect(0,0,w,h);let grad=c.createLinearGradient(0,0,0,h);grad.addColorStop(0,'#b8d0c5');grad.addColorStop(.58,'#dae1ce');grad.addColorStop(.581,'#b3c3a1');grad.addColorStop(1,'#7e9d79');c.fillStyle=grad;c.fillRect(0,0,w,h);function p(v){const z=Math.max(.1,v[2]),x=(v[0]*m.image/z+m.shiftX)/(Optics.filmWidth/1000),y=((v[1]-1.3)*m.image/z+m.shiftY)/(Optics.filmHeight/1000);return [w*(.5+x),h*(.5-y)];}for(let z=3;z<=24;z+=3){let a=p([-12,0,z]),b=p([12,0,z]);polygon(c,[a,b],null,'#e3e8d340')}for(let x=-10;x<=10;x+=2)polygon(c,[p([x,0,2]),p([x,0,30])],null,'#e3e8d330');[...objects].sort((a,b)=>b.center[2]-a.center[2]).forEach(o=>{let b=Optics.blur(m,...o.center);c.save();c.filter=`blur(${Math.min(8,Math.max(0,(b-.05)*30))}px)`;polygon(c,o.points.map(p),o.color,'#50675630');c.restore()});c.strokeStyle='#ffffff24';c.lineWidth=1;c.beginPath();c.moveTo(w/3,0);c.lineTo(w/3,h);c.moveTo(w*2/3,0);c.lineTo(w*2/3,h);c.moveTo(0,h/3);c.lineTo(w,h/3);c.moveTo(0,h*2/3);c.lineTo(w,h*2/3);c.stroke();}
-function update(){for(const [id] of specs){$(id).value=s[id];$(id+'Out').textContent=val(id,s[id]);}let m=Optics.model(s);$('fovValue').textContent=Optics.fov(m).toFixed(1)+'°';$('focusValue').textContent=s.focus.toFixed(1)+' m';drawScene(m);drawGlass(m)}window.addEventListener('resize',update);update();
+function drawCamera(m){
+  const {c,w,h}=canvasCtx($('cameraModel'));c.clearRect(0,0,w,h);
+  // The diagram uses the same film-to-lens distance and front-standard movements as the optics model.
+  const scale=Math.min(1,w/320);
+  const project=([x,y,z])=>[w*.33+(x*430+z*385)*scale,h*.63+(-y*430+z*115)*scale];
+  const tilt=s.tilt*Math.PI/180,swing=s.swing*Math.PI/180;
+  const back=[[-.0635,-.0508,0],[.0635,-.0508,0],[.0635,.0508,0],[-.0635,.0508,0]];
+  function front(x,y){const yt=y*Math.cos(tilt),zt=y*Math.sin(tilt);return [m.shiftX+x*Math.cos(swing)+zt*Math.sin(swing),m.shiftY+yt,m.image-x*Math.sin(swing)+zt*Math.cos(swing)];}
+  const face=[front(-.057,-.045),front(.057,-.045),front(.057,.045),front(-.057,.045)];
+  const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+  const points=pts=>pts.map(project);
+  // Rail and two visible bellows faces.
+  polygon(c,points([[-.015,-.065,-.03],[.015,-.065,-.03],[.015,-.065,m.image+.04],[-.015,-.065,m.image+.04]]),'#899c89','#758d79');
+  polygon(c,points([back[0],back[1],face[1],face[0]]),'#536b5a','#435d4a');
+  polygon(c,points([back[1],back[2],face[2],face[1]]),'#425c4b','#344e3d');
+  polygon(c,points([back[2],back[3],face[3],face[2]]),'#718873','#4d6954');
+  for(let i=1;i<8;i++){const t=i/8, ring=back.map((p,j)=>mix(p,face[j],t));polygon(c,points([ring[0],ring[1],ring[2],ring[3]]),null,'#a8bca880',1);}
+  polygon(c,points(back),'#344d3e','#1f382a',2);
+  polygon(c,points(face),'#a98056','#6c513b',2);
+  const inset=[front(-.044,-.033),front(.044,-.033),front(.044,.033),front(-.044,.033)];polygon(c,points(inset),'#334e3d','#d7be91',1);
+  const center=project(front(0,0)), edge=project(front(.023,0)),edgeY=project(front(0,.023));const rx=Math.hypot(edge[0]-center[0],edge[1]-center[1]),ry=Math.hypot(edgeY[0]-center[0],edgeY[1]-center[1]);
+  c.save();c.translate(...center);c.rotate(Math.atan2(edge[1]-center[1],edge[0]-center[0]));c.beginPath();c.ellipse(0,0,rx,ry,0,0,Math.PI*2);c.fillStyle='#162d24';c.fill();c.strokeStyle='#c9ad7b';c.lineWidth=2;c.stroke();c.beginPath();c.arc(0,0,Math.max(1.5,Math.min(rx*.8,(s.focal/s.aperture)*.22)),0,Math.PI*2);c.fillStyle='#b5d0bd';c.fill();c.restore();
+  $('extensionValue').textContent='Extension '+(m.image*1000).toFixed(0)+' mm';$('apertureValue').textContent='ƒ/'+s.aperture;
+}
+function update(){for(const [id] of specs){$(id).value=s[id];$(id+'Out').textContent=val(id,s[id]);}let m=Optics.model(s);$('fovValue').textContent=Optics.fov(m).toFixed(1)+'°';$('focusValue').textContent=s.focus.toFixed(1)+' m';drawScene(m);drawGlass(m);drawCamera(m)}window.addEventListener('resize',update);update();
 let installEvent;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;$('install').hidden=false});$('install').onclick=async()=>{if(installEvent){await installEvent.prompt();installEvent=null;$('install').hidden=true}};window.addEventListener('appinstalled',()=>{$('install').hidden=true});if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(console.error);
 })();

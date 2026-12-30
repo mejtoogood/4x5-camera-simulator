@@ -5,5 +5,8 @@
   function blur(m,x,y,z){const target=focusAt(m,x,y); const v=m.f*target/(target-m.f); const vz=m.f*z/(z-m.f);return Math.abs((m.f/m.aperture)*(v-vz)/vz)*1000;}
   function limits(m){const f=m.f*1000, d=m.focus*1000, h=f*f/(m.aperture*coc)+f;const near=h*d/(h+d-f),far=h>d-f?h*d/(h-d+f):Infinity;return {near:near/1000,far:far/1000};}
   function fov(m){return 2*Math.atan((filmWidth/1000)/(2*m.image))*180/Math.PI;}
-  const api={model,focusAt,blur,limits,fov,filmWidth,filmHeight};if(typeof module!=='undefined')module.exports=api;root.Optics=api;
+  // Upright film coordinates relative to the fixed rear standard, in metres.
+  function project(m,x,y,z){return {x:(x-m.shiftX)*m.image/z-m.shiftX,y:(y-1.3-m.shiftY)*m.image/z-m.shiftY};}
+  function ray(m,filmX,filmY,z){return [m.shiftX+(filmX+m.shiftX)*z/m.image,1.3+m.shiftY+(filmY+m.shiftY)*z/m.image,z];}
+  const api={model,focusAt,blur,limits,fov,project,ray,filmWidth,filmHeight};if(typeof module!=='undefined')module.exports=api;root.Optics=api;
 })(typeof window!=='undefined'?window:globalThis);

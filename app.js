@@ -50,31 +50,36 @@ function drawFocusedFace(c,object,m,project){
 }
 function drawCamera(m){
   const {c,w,h}=canvasCtx($('cameraModel'));c.clearRect(0,0,w,h);
-  // The diagram uses the same film-to-lens distance and front-standard movements as the optics model.
-  const scale=Math.min(1,w/320);
-  const project=([x,y,z])=>[w*.33+(x*430+z*385)*scale,h*.63+(-y*430+z*115)*scale];
   const tilt=s.tilt*Math.PI/180,swing=s.swing*Math.PI/180;
   const back=[[-.0635,-.0508],[.0635,-.0508],[.0635,.0508],[-.0635,.0508]].map(([x,y])=>[m.back[0]+x*m.u[0]+y*m.v[0],m.back[1]-1.3+x*m.u[1]+y*m.v[1],x*m.u[2]+y*m.v[2]]);
   function front(x,y){const yt=y*Math.cos(tilt),zt=y*Math.sin(tilt);return [m.shiftX+x*Math.cos(swing)+zt*Math.sin(swing),m.shiftY+yt,m.image-x*Math.sin(swing)+zt*Math.cos(swing)];}
   const face=[front(-.057,-.045),front(.057,-.045),front(.057,.045),front(-.057,.045)];
-  const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
-  const points=pts=>pts.map(project);
-  // Rail and two visible bellows faces.
-  polygon(c,points([[-.015,-.065,-.03],[.015,-.065,-.03],[.015,-.065,m.image+.04],[-.015,-.065,m.image+.04]]),'#899c89','#758d79');
-  polygon(c,points([back[0],back[1],face[1],face[0]]),'#536b5a','#435d4a');
-  polygon(c,points([back[1],back[2],face[2],face[1]]),'#425c4b','#344e3d');
-  polygon(c,points([back[2],back[3],face[3],face[2]]),'#718873','#4d6954');
-  for(let i=1;i<8;i++){const t=i/8, ring=back.map((p,j)=>mix(p,face[j],t));polygon(c,points([ring[0],ring[1],ring[2],ring[3]]),null,'#a8bca880',1);}
-  polygon(c,points(back),'#344d3e','#1f382a',2);
-  polygon(c,points(face),'#a98056','#6c513b',2);
-  const inset=[front(-.044,-.033),front(.044,-.033),front(.044,.033),front(-.044,.033)];polygon(c,points(inset),'#334e3d','#d7be91',1);
-  const center=project(front(0,0)), edge=project(front(.023,0)),edgeY=project(front(0,.023));const rx=Math.hypot(edge[0]-center[0],edge[1]-center[1]),ry=Math.hypot(edgeY[0]-center[0],edgeY[1]-center[1]);
-  c.save();c.translate(...center);c.rotate(Math.atan2(edge[1]-center[1],edge[0]-center[0]));c.beginPath();c.ellipse(0,0,rx,ry,0,0,Math.PI*2);c.fillStyle='#162d24';c.fill();c.strokeStyle='#c9ad7b';c.lineWidth=2;c.stroke();c.beginPath();c.arc(0,0,Math.max(1.5,Math.min(rx*.8,(s.focal/s.aperture)*.22)),0,Math.PI*2);c.fillStyle='#b5d0bd';c.fill();c.restore();
+  const usable=h-30,row=usable/3,unit=Math.min((row-25)/.19,(w-48)/.18),lengthScale=(w-58)/.43;
+  const rearColor='#4e7394',frontColor='#bd7950',grid='#dce6db';
+  const projections=[v=>[w*.5+v[0]*unit,row*.5+4-v[1]*unit],v=>[30+(v[2]+.025)*lengthScale,row*1.5+4-v[1]*unit],v=>[30+(v[2]+.025)*lengthScale,row*2.5+4-v[0]*unit]];
+  c.font='600 9px Segoe UI, sans-serif';c.textBaseline='top';
+  ['FRONT VIEW','SIDE VIEW','TOP VIEW'].forEach((label,i)=>{c.fillStyle='#718374';c.fillText(label,10,i*row+9);if(i){c.strokeStyle=grid;c.lineWidth=1;c.beginPath();c.moveTo(10,i*row);c.lineTo(w-10,i*row);c.stroke();}});
+  c.font='9px Segoe UI, sans-serif';c.fillStyle=rearColor;c.fillText('REAR',w-88,9);c.fillStyle=frontColor;c.fillText('FRONT',w-48,9);
+  function line(a,b,color,width=1,dash=[]){c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();c.setLineDash([]);}
+  function path(pts,projection,color,width=2){const p=pts.map(projection);c.strokeStyle=color;c.lineWidth=width;c.beginPath();p.forEach((v,i)=>i?c.lineTo(...v):c.moveTo(...v));c.closePath();c.stroke();}
+  // Front view overlays the standards; side and top show their separation and lean.
+  const frontView=projections[0];line(frontView([-.09,0,0]),frontView([.09,0,0]),grid,1,[3,3]);line(frontView([0,-.08,0]),frontView([0,.08,0]),grid,1,[3,3]);
+  path(back,frontView,rearColor,2);path(face,frontView,frontColor,2);
+  let center=frontView(front(0,0));c.strokeStyle=frontColor;c.lineWidth=1.5;c.beginPath();c.arc(center[0],center[1],Math.max(3,Math.min(10,(s.focal/s.aperture)*.23)),0,Math.PI*2);c.stroke();
+  for(let i=1;i<3;i++){
+    const project=projections[i],planeY=row*(i+.5)+4;
+    line([19,planeY],[w-18,planeY],grid,1,[3,3]);
+    for(let j=0;j<4;j++)line(project(back[j]),project(face[j]),'#bacabe',1);
+    path(back,project,rearColor,2.5);path(face,project,frontColor,2.5);
+    const b=project([(m.back[0]),m.back[1]-1.3,0]),f=project(front(0,0));
+    c.fillStyle=rearColor;c.beginPath();c.arc(...b,2,0,Math.PI*2);c.fill();c.fillStyle=frontColor;c.beginPath();c.arc(...f,2,0,Math.PI*2);c.fill();
+  }
   $('extensionValue').textContent='Extension '+(m.image*1000).toFixed(0)+' mm';$('apertureValue').textContent='ƒ/'+s.aperture;
 }
 function update(){for(const [id] of specs){$(id).value=s[id];$(id+'Out').textContent=val(id,s[id]);}let m=Optics.model(s);$('fovValue').textContent=Optics.fov(m).toFixed(1)+'°';$('focusValue').textContent=s.focus.toFixed(1)+' m';drawScene(m);drawGlass(m);drawCamera(m)}window.addEventListener('resize',update);update();
 let installEvent;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;$('install').hidden=false});$('install').onclick=async()=>{if(installEvent){await installEvent.prompt();installEvent=null;$('install').hidden=true}};window.addEventListener('appinstalled',()=>{$('install').hidden=true});if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(console.error);
 })();
+
 
 
 

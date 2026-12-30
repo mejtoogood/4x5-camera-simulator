@@ -8,5 +8,7 @@
   // Upright film coordinates relative to the fixed rear standard, in metres.
   function project(m,x,y,z){return {x:(x-m.shiftX)*m.image/z-m.shiftX,y:(y-1.3-m.shiftY)*m.image/z-m.shiftY};}
   function ray(m,filmX,filmY,z){return [m.shiftX+(filmX+m.shiftX)*z/m.image,1.3+m.shiftY+(filmY+m.shiftY)*z/m.image,z];}
-  const api={model,focusAt,blur,limits,fov,project,ray,filmWidth,filmHeight};if(typeof module!=='undefined')module.exports=api;root.Optics=api;
+  function toWorld([x,y,z],yaw,pitch){y-=1.3;const cp=Math.cos(pitch),sp=Math.sin(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw),forward=z*cp-y*sp;return [x*cy+forward*sy,1.3+y*cp+z*sp,-x*sy+forward*cy];}
+  function toCamera([x,y,z],yaw,pitch){y-=1.3;const cp=Math.cos(pitch),sp=Math.sin(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw),right=x*cy-z*sy,forward=x*sy+z*cy;return [right,1.3+y*cp-forward*sp,y*sp+forward*cp];}
+  const api={model,focusAt,blur,limits,fov,project,ray,toWorld,toCamera,filmWidth,filmHeight};if(typeof module!=='undefined')module.exports=api;root.Optics=api;
 })(typeof window!=='undefined'?window:globalThis);

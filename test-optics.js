@@ -5,3 +5,5 @@ const point=[1,2,10],plain=o.project(neutral,...point),up=o.project(risen,...poi
 assert(up.y<plain.y,'front rise moves the upright image down');assert.equal(up.x,plain.x);assert(right.x<plain.x,'front shift right moves the upright image left');assert.equal(right.y,plain.y);
 for(const camera of [neutral,risen,shifted,o.model({...base,rise:-20,shift:-20})])for(const z of [3,10,25]){for(const [fx,fy] of [[0,0],[-.0635,.0508],[.0635,-.0508]]){const world=o.ray(camera,fx,fy,z),film=o.project(camera,...world);assert(Math.abs(film.x-fx)<1e-12);assert(Math.abs(film.y-fy)<1e-12);}}
 console.log('Rise, shift and view-frustum checks passed');
+for(const [yaw,pitch] of [[0,0],[.4,0],[0,.3],[-.6,.4]])for(const point of [[1,2,10],[-4,0,5],[0,1.3,8]]){const world=o.toWorld(point,yaw,pitch),local=o.toCamera(world,yaw,pitch);for(let i=0;i<3;i++)assert(Math.abs(point[i]-local[i])<1e-10,'camera rotation round trip');}
+console.log('Camera orientation checks passed');

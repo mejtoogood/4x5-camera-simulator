@@ -8,3 +8,6 @@
 
 .controls .reset{background:#fff;border:1px solid #dfe5dc;border-radius:5px;padding:9px 11px;color:#52655a;font-size:11px}
 
+
+.glass-frame{touch-action:none;cursor:grab}.glass-frame:active{cursor:grabbing}
+

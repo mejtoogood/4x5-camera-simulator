@@ -69,8 +69,11 @@ function drawCamera(m){
   for(let i=1;i<3;i++){
     const project=projections[i],planeY=row*(i+.5)+4;
     line([19,planeY],[w-18,planeY],grid,1,[3,3]);
-    for(let j=0;j<4;j++)line(project(back[j]),project(face[j]),'#bacabe',1);
-    path(back,project,rearColor,2.5);path(face,project,frontColor,2.5);
+    const mid=(a,b)=>a.map((value,k)=>(value+b[k])/2);
+    const endpoints=points=>i===1?[mid(points[0],points[1]),mid(points[3],points[2])]:[mid(points[0],points[3]),mid(points[1],points[2])];
+    const rearLine=endpoints(back).map(project),frontLine=endpoints(face).map(project);
+    line(rearLine[0],frontLine[0],'#bacabe',1);line(rearLine[1],frontLine[1],'#bacabe',1);
+    line(rearLine[0],rearLine[1],rearColor,2.5);line(frontLine[0],frontLine[1],frontColor,2.5);
     const b=project([(m.back[0]),m.back[1]-1.3,0]),f=project(front(0,0));
     c.fillStyle=rearColor;c.beginPath();c.arc(...b,2,0,Math.PI*2);c.fill();c.fillStyle=frontColor;c.beginPath();c.arc(...f,2,0,Math.PI*2);c.fill();
   }
